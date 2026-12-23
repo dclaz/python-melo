@@ -134,6 +134,55 @@ Three observations:
   `k=1` and explodes to 19.19 for `k=2`.  Tuning `eta_2` (or regularising /
   initialising C) is essential.
 
+## Do the ratings converge, and is C doing the differentiation?
+
+The top-rated trajectories appear to compress toward the end of the archive.
+It is tempting to assume that C has taken over and the scalar ratings no
+longer matter — but the prediction decomposition shows the opposite.  Using
+the final models on the held-out 2023–2026 matches:
+
+| Model | std(rating logit) | std(interaction logit) | rating share of logit variance |
+| --- | ---: | ---: | ---: |
+| Elo | 1.528 | 0.000 | 100.0% |
+| mELO `k=1` | 1.522 | 0.157 | 97.0% |
+| mELO `k=2` | 1.538 | 0.268 | 96.1% |
+
+The C interaction is real but small on this dataset.  The advantage matrix
+has RMS 26.9 rating points for `k=1` (45.1 for `k=2`), against a final rating
+spread with standard deviation around 189 points for Elo, 188 for `k=1` and
+190 for `k=2`.  The ratings still provide nearly all of the predictive signal.
+
+The apparent convergence is instead a consequence of the rating dynamics:
+
+* Elo updates are zero-sum — every point gained by one team is lost by its
+  opponent — so the ratings are relative, not absolute, and the average stays
+  at zero.
+* With a fixed learning rate in a league where teams repeatedly play each
+  other, early transient gaps shrink toward a stationary spread: strong teams
+  play and beat one another, and schedule strength balances out.  The spread
+  grows from zero when everyone is unrated and then stabilises rather than
+  drifting indefinitely.
+* In mELO the interaction term only refines matchup-specific deviations; with
+  the tuned (small) `eta_2` it explains roughly 3–4% of test logit variance on
+  AFL.  In a strongly cyclic game the balance is reversed: in
+  rock-paper-scissors, `explain_prediction` shows a rating difference of about
+  9 rating points against an interaction of about 1134, and C dominates.
+
+You can inspect the decomposition for any model and fixture list:
+
+```python
+from melo import prediction_components
+
+components = prediction_components(
+    melo_full, test_df["home_team"], test_df["away_team"]
+)
+components["rating_logit"].std()
+components["interaction_logit"].std()
+components["variance_share_rating"]
+```
+
+![AFL prediction signal decomposition and rating dispersion](images/afl_signal_decomposition.png)
+
 ## Increasing capacity: k=2
 
 The same tuning and held-out protocol with `k=2` is included in

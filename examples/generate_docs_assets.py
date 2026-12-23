@@ -30,6 +30,7 @@ from melo import (
     grid_search,
     optimize_hyperparameters,
     orthogonality_diagnostics,
+    prediction_components,
 )
 from melo.datasets import load_afl, load_rps, load_rpsfw
 from melo.plotting import (
@@ -70,6 +71,15 @@ def save(fig_or_ax, name: str) -> None:
     figure.tight_layout()
     figure.savefig(OUT / name, dpi=160, bbox_inches="tight")
     plt.close(figure)
+
+
+def _decomposition_stats(model, test_df) -> dict[str, float]:
+    components = prediction_components(model, test_df["home_team"], test_df["away_team"])
+    return {
+        "std_rating_logit": float(np.std(components["rating_logit"])),
+        "std_interaction_logit": float(np.std(components["interaction_logit"])),
+        "variance_share_rating": float(components["variance_share_rating"]),
+    }
 
 
 def main() -> None:
@@ -344,6 +354,28 @@ def main() -> None:
             "melo_k1": float(np.sqrt(np.mean(melo_full.advantage_matrix**2))),
             "melo_k2": float(np.sqrt(np.mean(melo_k2_full.advantage_matrix**2))),
         },
+        "prediction_decomposition": {
+            "elo": _decomposition_stats(elo_full, test_df),
+            "melo_k1": _decomposition_stats(melo_full, test_df),
+            "melo_k2": _decomposition_stats(melo_k2_full, test_df),
+        },
+        "final_rating_std": {
+            "elo": float(np.std(elo_full._rating[elo_full._games > 0])),
+            "melo_k1": float(np.std(melo_full._rating[melo_full._games > 0])),
+            "melo_k2": float(np.std(melo_k2_full._rating[melo_k2_full._games > 0])),
+        },
+        "top8_range": {
+            "elo": float(
+                elo_full.leaderboard(top=8)[0].rating - elo_full.leaderboard(top=8)[-1].rating
+            ),
+            "melo_k1": float(
+                melo_full.leaderboard(top=8)[0].rating - melo_full.leaderboard(top=8)[-1].rating
+            ),
+            "melo_k2": float(
+                melo_k2_full.leaderboard(top=8)[0].rating
+                - melo_k2_full.leaderboard(top=8)[-1].rating
+            ),
+        },
     }
 
     elo_hist = fit_elo(
@@ -420,6 +452,41 @@ def main() -> None:
         plot_calibration(melo_full.outcomes[test_slice], melo_full.predictions[test_slice], bins=8),
         "afl_melo_calibration.png",
     )
+
+    # rating convergence / prediction-signal decomposition
+    def _active_rating_std(history) -> np.ndarray:
+        out = np.full(history.shape[1], np.nan, dtype=np.float64)
+        for idx in range(history.shape[1]):
+            active = history[:, idx, 1] > 0
+            if np.any(active):
+                out[idx] = float(np.std(history[active, idx, 0]))
+        return out
+
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+    model_order = ["elo", "melo_k1", "melo_k2"]
+    labels = ["Elo", "mELO k=1", "mELO k=2"]
+    rating_share = [
+        stats["afl"]["prediction_decomposition"][key]["variance_share_rating"]
+        for key in model_order
+    ]
+    interaction_share = [1.0 - share for share in rating_share]
+    axes[0].bar(labels, rating_share, label="rating term")
+    axes[0].bar(labels, interaction_share, bottom=rating_share, label="C interaction")
+    axes[0].set_ylim(0, 1)
+    axes[0].set_ylabel("share of test logit variance")
+    axes[0].set_title("Prediction signal: rating vs C")
+    axes[0].legend(fontsize="small")
+    periods = elo_hist.periods
+    axes[1].plot(periods, _active_rating_std(elo_hist.rating_history), label="Elo")
+    axes[1].plot(periods, _active_rating_std(melo_hist.rating_history), label="mELO k=1")
+    for pos in cutoffs:
+        axes[1].axvline(pos, color="0.4", linestyle="--", linewidth=1)
+    axes[1].set_xlabel("match index")
+    axes[1].set_ylabel("rating std (active teams)")
+    axes[1].set_title("Rating dispersion on AFL data")
+    axes[1].legend(fontsize="small")
+    axes[1].grid(alpha=0.25)
+    save(axes[0], "afl_signal_decomposition.png")
 
     # ------------------------------------------------------ tuning sensitivity
     tune = grid_search(

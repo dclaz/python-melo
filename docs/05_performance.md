@@ -63,7 +63,7 @@ Synthetic stream, 50 players, 97,996 matches:
 The AFL hyperparameter optimisation in [02_afl.md](02_afl.md) (two continuous
 optimisations over 2,705 matches and several dozen fits) takes roughly a
 second, and the complete documentation asset script — AFL tuning, the
-C-initialisation convergence study, 12×12 Brier surfaces and 24 figures —
+C-initialisation convergence study, 12×12 Brier surfaces and 25 figures —
 takes about 10 seconds.
 
 ## Profile of the hot path

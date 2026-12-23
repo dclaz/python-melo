@@ -389,12 +389,17 @@ See [03_noise.md](03_noise.md) for the full experiment and figures.
 ## 9. Diagnostics
 
 ```python
-from melo import calibration_curve, explain_prediction, model_summary, head_to_head
+from melo import (
+    calibration_curve, explain_prediction, model_summary, head_to_head,
+    prediction_components,
+)
 
 curve = calibration_curve(outcome, prediction, bins=10, strategy="uniform")
 curve.to_frame()
 model_summary(model)                       # players, matches, log_loss, k, ...
 head_to_head(rps, "PAPER", "ROCK")         # games, wins, draws, win rate
+components = prediction_components(model, home, away)
+components["variance_share_rating"]        # fraction of logit variance from ratings
 ```
 
 ---

@@ -9,13 +9,20 @@ from __future__ import annotations
 
 import numpy as np
 
-from melo import EloModel, MELOModel, evaluate, optimize_hyperparameters
+from melo import (
+    EloModel,
+    MELOModel,
+    evaluate,
+    optimize_hyperparameters,
+    prediction_components,
+)
 from melo.datasets import load_afl
 
 df = load_afl()
 df.insert(0, "match_index", np.arange(1, len(df) + 1))
 cols = ["match_index", "home_team", "away_team", "outcome"]
 train_df = df[df["season"] <= 2022][cols]
+test_df = df[df["season"] >= 2023][cols]
 all_df = df[cols]
 n_warmup = int((df["season"] <= 2018).sum())
 n_val = int(df["season"].between(2019, 2022).sum())
@@ -37,6 +44,7 @@ elo_full = EloModel(
     eta=elo_opt.params["eta"],
     player1_advantage=elo_opt.params["player1_advantage"],
 ).fit(data=all_df)
+final_models = {"Elo": elo_full}
 results = {"Elo": evaluate(elo_full.outcomes[test_slice], elo_full.predictions[test_slice])}
 
 for k in (1, 2):
@@ -57,6 +65,7 @@ for k in (1, 2):
         player1_advantage=opt.params["player1_advantage"],
         seed=1337,
     ).fit(data=all_df)
+    final_models[f"mELO k={k}"] = full
     results[f"mELO k={k}"] = evaluate(full.outcomes[test_slice], full.predictions[test_slice])
 
 print("\nValidation/test log-loss and test accuracy")
@@ -65,4 +74,13 @@ for name, scores in results.items():
         f"{name:8s} test log-loss={scores['log_loss']:.4f} "
         f"test brier={scores['brier_score']:.4f} "
         f"test accuracy={scores['accuracy']:.3f}"
+    )
+
+print("\nPrediction signal decomposition on the test matches")
+for name, model in final_models.items():
+    comp = prediction_components(model, test_df["home_team"], test_df["away_team"])
+    print(
+        f"{name:8s} std(rating logit)={comp['rating_logit'].std():.3f} "
+        f"std(interaction logit)={comp['interaction_logit'].std():.3f} "
+        f"rating variance share={comp['variance_share_rating']:.3f}"
     )

@@ -289,6 +289,33 @@
       "melo_k1": 26.906231815530973,
       "melo_k2": 45.08923876416361
     },
+    "prediction_decomposition": {
+      "elo": {
+        "std_rating_logit": 1.5280037069593047,
+        "std_interaction_logit": 0.0,
+        "variance_share_rating": 1.0
+      },
+      "melo_k1": {
+        "std_rating_logit": 1.521586649638097,
+        "std_interaction_logit": 0.15668469680932318,
+        "variance_share_rating": 0.969947949156453
+      },
+      "melo_k2": {
+        "std_rating_logit": 1.5382031900731996,
+        "std_interaction_logit": 0.2679923606225529,
+        "variance_share_rating": 0.9606554617972097
+      }
+    },
+    "final_rating_std": {
+      "elo": 189.0644494006472,
+      "melo_k1": 188.31609230777678,
+      "melo_k2": 190.30327081826763
+    },
+    "top8_range": {
+      "elo": 171.18264368228006,
+      "melo_k1": 165.07787450273867,
+      "melo_k2": 167.33514694667997
+    },
     "eta2_sensitivity": [
       [
         0.1,
@@ -431,5 +458,5 @@
       ]
     ]
   },
-  "elapsed_seconds": 11.37
+  "elapsed_seconds": 11.19
 }

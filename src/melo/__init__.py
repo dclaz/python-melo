@@ -80,6 +80,7 @@ from .diagnostics import (
     explain_prediction,
     head_to_head,
     model_summary,
+    prediction_components,
     reliability_table,
 )
 from .metrics import (
@@ -181,6 +182,7 @@ __all__ = [
     "calibration_curve",
     "reliability_table",
     "explain_prediction",
+    "prediction_components",
     "model_summary",
     "head_to_head",
     "CalibrationCurve",

@@ -91,3 +91,27 @@ def test_head_to_head_counts_draws_once():
     assert record["draws"] == 1
     assert record["a_wins"] == 1
     assert record["b_wins"] == 1
+
+
+def test_prediction_components():
+    from melo import MELOModel, prediction_components
+
+    rps = load_rps()
+    melo = MELOModel(k=1).fit(data=rps)
+    comp = prediction_components(melo, ["PAPER", "ROCK"], ["ROCK", "PAPER"])
+    assert np.allclose(
+        comp["probability"], melo.predict_proba(["PAPER", "ROCK"], ["ROCK", "PAPER"])
+    )
+    assert comp["interaction"][0] == pytest.approx(melo.advantage_for("PAPER", "ROCK"))
+    assert comp["interaction"][0] == pytest.approx(-comp["interaction"][1])
+    assert 0.0 <= comp["variance_share_rating"] <= 1.0
+    from melo import EloModel
+
+    elo = EloModel().fit(data=rps)
+    comp_elo = prediction_components(elo, ["PAPER", "ROCK"], ["ROCK", "PAPER"])
+    assert np.all(comp_elo["interaction"] == 0.0)
+    assert comp_elo["variance_share_rating"] == pytest.approx(1.0)
+    with pytest.raises(ValueError):
+        prediction_components(melo, ["PAPER", "ROCK"], ["ROCK"])
+    with pytest.raises(ValueError):
+        prediction_components(melo, [], [])

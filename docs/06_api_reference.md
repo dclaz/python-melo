@@ -136,7 +136,8 @@ Default optimised names are `("eta", "player1_advantage")` for Elo and
 | --- | --- |
 | `calibration_curve(outcome, prediction, *, bins=10, strategy="uniform")` | Reliability data |
 | `reliability_table(...)` | `calibration_curve(...).to_frame()` |
-| `explain_prediction(model, player_1, player_2, *, player1_advantage=None)` | Additive logit breakdown |
+| `explain_prediction(model, player_1, player_2, *, player1_advantage=None)` | Additive logit breakdown for one match |
+| `prediction_components(model, home, away, *, player1_advantage=None)` | Vectorised rating/interaction prediction decomposition |
 | `model_summary(model)` | Compact model statistics |
 | `head_to_head(data, player_a, player_b)` | Observed head-to-head record |
 
