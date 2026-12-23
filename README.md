@@ -134,6 +134,13 @@ To include the dev extras when installing from GitHub directly:
 pip install "melo[dev] @ git+https://github.com/dclaz/python-melo.git"
 ```
 
+To build the documentation site locally, install the `docs` extra:
+
+```bash
+pip install -e ".[docs]"
+mkdocs serve
+```
+
 ### PyPI
 
 `pip install melo` is the simplest option once a release is published to
@@ -374,6 +381,14 @@ melo tune --data rpsfw --k 2
 6. [API reference](docs/06_api_reference.md) — models, helpers, modules and CLI.
 7. [C-matrix initialisation](docs/07_c_initialisation.md) — what the paper
    says, what it does not, helpers and an empirical convergence study.
+
+The rendered documentation is published at
+**<https://dclaz.github.io/python-melo/>**.  To preview it locally:
+
+```bash
+pip install -e ".[docs]"
+mkdocs serve
+```
 
 Figures live in [docs/images](docs/images) and are regenerated deterministically
 by `python examples/generate_docs_assets.py`.

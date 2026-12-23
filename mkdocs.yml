@@ -1,0 +1,54 @@
+site_name: melo
+site_description: Multidimensional Elo ratings for cyclic and non-transitive contests
+site_url: https://dclaz.github.io/python-melo/
+repo_url: https://github.com/dclaz/python-melo
+repo_name: dclaz/python-melo
+edit_uri: edit/main/docs/
+docs_dir: docs
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - search.suggest
+    - content.code.copy
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+nav:
+  - Home: index.md
+  - Introduction: 01_introduction.md
+  - AFL application: 02_afl.md
+  - Outcome noise: 03_noise.md
+  - Tutorial: 04_tutorial.md
+  - Performance: 05_performance.md
+  - API reference: 06_api_reference.md
+  - C initialisation: 07_c_initialisation.md
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.arithmatex:
+      generic: true
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
+  - https://unpkg.com/mermaid@10/dist/mermaid.min.js

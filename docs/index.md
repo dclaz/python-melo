@@ -13,8 +13,8 @@ Multidimensional Elo ratings in Python, implementing
 | [06 — API reference](06_api_reference.md) | Models, helpers, modules and CLI. |
 | [07 — C-matrix initialisation](07_c_initialisation.md) | What the paper says and does not say, data-driven helpers, orthogonality diagnostics and an empirical study. |
 
-Start with the [README](../README.md) if you just want to install and run the
-rock-paper-scissors example.
+Start with the [README on GitHub](https://github.com/dclaz/python-melo#readme)
+if you just want to install and run the rock-paper-scissors example.
 
 All figures in `docs/images/` are regenerated deterministically by:
 
