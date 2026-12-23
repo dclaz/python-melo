@@ -4,6 +4,11 @@ A common source of instability in mELO models is how the interaction matrix
 `C` is started.  This page reviews what the paper actually specifies, provides
 data-driven initialisation helpers, and reports an empirical investigation.
 
+The method and all section/appendix references below refer to the original
+paper: **Balduzzi, D., Tuyls, K., Perolat, J. & Graepel, T. (2018),
+*Re-evaluating Evaluation*, NeurIPS 2018 —
+[arXiv:1806.02643](https://arxiv.org/abs/1806.02643)**.
+
 ## What the paper says (and does not say)
 
 The paper introduces `C` as the low-rank Schur approximation of the cyclic
@@ -203,3 +208,10 @@ to return both, letting the caller choose `initial_c_matrix` only or both.
   learned advantage matrix.
 * **Handle 0/1 probabilities** explicitly with `smoothing` or `clip` before
   taking logits.
+
+## References
+
+* Balduzzi, D., Tuyls, K., Perolat, J. & Graepel, T. (2018).
+  *Re-evaluating Evaluation.* Advances in Neural Information Processing Systems
+  31 (NeurIPS 2018). [arXiv:1806.02643](https://arxiv.org/abs/1806.02643).
+  <https://arxiv.org/abs/1806.02643>
