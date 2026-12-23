@@ -11,9 +11,28 @@ flipped with probability `kappa` (the Bit Error Rate).
 The deterministic game is shown below; an arrow `i -> j` means `i` beats `j`
 with probability 1.
 
-<p align="center">
-  <img src="images/rpsfw_graph.png" width="420" alt="RPSFW dominance graph">
-</p>
+```mermaid
+flowchart LR
+    FIRE((FIRE))
+    PAPER((PAPER))
+    ROCK((ROCK))
+    SCISSORS((SCISSORS))
+    WATER((WATER))
+    PAPER --> ROCK
+    ROCK --> SCISSORS
+    SCISSORS --> PAPER
+    FIRE --> ROCK
+    FIRE --> PAPER
+    FIRE --> SCISSORS
+    PAPER --> WATER
+    ROCK --> WATER
+    SCISSORS --> WATER
+    WATER --> FIRE
+    classDef cycle fill:#e8f4ff,stroke:#1f77b4,stroke-width:2px
+    classDef special fill:#fff2cc,stroke:#d62728,stroke-width:2px
+    class PAPER,ROCK,SCISSORS cycle
+    class FIRE,WATER special
+```
 
 For bit-error rate `kappa in [0, 0.5)` the true success probabilities become
 

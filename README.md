@@ -1,4 +1,4 @@
-# melo <img src="docs/images/rps_graph.png" align="right" height="120" />
+# melo
 
 **Multidimensional Elo (mELO) ratings for cyclic and non-transitive contests.**
 
@@ -30,7 +30,17 @@ Balduzzi et al. argue an evaluation method should be:
 
 Standard Elo is transitive by construction: one scalar per player.  In
 rock-paper-scissors all three throws receive the same Elo rating and Elo
-predicts 0.5 for every pair.  mELO adds a `2k`-dimensional vector `c_i` per
+predicts 0.5 for every pair.
+
+```mermaid
+flowchart LR
+    PAPER((PAPER))
+    ROCK((ROCK))
+    SCISSORS((SCISSORS))
+    PAPER --> ROCK
+    ROCK --> SCISSORS
+    SCISSORS --> PAPER
+```  mELO adds a `2k`-dimensional vector `c_i` per
 player and predicts
 
 $$
@@ -200,9 +210,28 @@ m2.prediction_matrix(names, decimals=3)
 #        [0.999, 0.002, 0.001, 0.   , 0.5  ]])
 ```
 
-<p align="center">
-  <img src="docs/images/rpsfw_graph.png" width="420" alt="RPSFW dominance graph">
-</p>
+```mermaid
+flowchart LR
+    FIRE((FIRE))
+    PAPER((PAPER))
+    ROCK((ROCK))
+    SCISSORS((SCISSORS))
+    WATER((WATER))
+    PAPER --> ROCK
+    ROCK --> SCISSORS
+    SCISSORS --> PAPER
+    FIRE --> ROCK
+    FIRE --> PAPER
+    FIRE --> SCISSORS
+    PAPER --> WATER
+    ROCK --> WATER
+    SCISSORS --> WATER
+    WATER --> FIRE
+    classDef cycle fill:#e8f4ff,stroke:#1f77b4,stroke-width:2px
+    classDef special fill:#fff2cc,stroke:#d62728,stroke-width:2px
+    class PAPER,ROCK,SCISSORS cycle
+    class FIRE,WATER special
+```
 
 ### Initialising C from data
 

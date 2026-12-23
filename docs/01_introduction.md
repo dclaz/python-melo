@@ -29,9 +29,15 @@ The package uses zero-centred ratings by default (`initial_rating=0`), Elo
 
 The direction of the arrows below gives the winner of each pair.
 
-<p align="center">
-  <img src="images/rps_graph.png" width="360" alt="Rock-paper-scissors dominance graph">
-</p>
+```mermaid
+flowchart LR
+    PAPER((PAPER))
+    ROCK((ROCK))
+    SCISSORS((SCISSORS))
+    PAPER --> ROCK
+    ROCK --> SCISSORS
+    SCISSORS --> PAPER
+```
 
 ```python
 from melo.datasets import load_rps
@@ -218,9 +224,28 @@ Now add two throws: **fire** beats everything except **water**; **water**
 loses to everything except **fire**.  The required intransitivity has rank 4,
 so `k=2` is needed.
 
-<p align="center">
-  <img src="images/rpsfw_graph.png" width="420" alt="RPSFW dominance graph">
-</p>
+```mermaid
+flowchart LR
+    FIRE((FIRE))
+    PAPER((PAPER))
+    ROCK((ROCK))
+    SCISSORS((SCISSORS))
+    WATER((WATER))
+    PAPER --> ROCK
+    ROCK --> SCISSORS
+    SCISSORS --> PAPER
+    FIRE --> ROCK
+    FIRE --> PAPER
+    FIRE --> SCISSORS
+    PAPER --> WATER
+    ROCK --> WATER
+    SCISSORS --> WATER
+    WATER --> FIRE
+    classDef cycle fill:#e8f4ff,stroke:#1f77b4,stroke-width:2px
+    classDef special fill:#fff2cc,stroke:#d62728,stroke-width:2px
+    class PAPER,ROCK,SCISSORS cycle
+    class FIRE,WATER special
+```
 
 ```python
 from melo.datasets import load_rpsfw

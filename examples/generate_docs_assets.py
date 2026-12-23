@@ -32,12 +32,10 @@ from melo import (
     orthogonality_diagnostics,
 )
 from melo.datasets import load_afl, load_rps, load_rpsfw
-from melo.decomposition import empirical_probability_matrix
 from melo.plotting import (
     plot_advantage_matrix,
     plot_c_vectors,
     plot_calibration,
-    plot_dominance_graph,
     plot_melo_geometry,
     plot_noise_curve,
     plot_noise_surface,
@@ -52,7 +50,6 @@ from melo.simulation import (
     brier_surface,
     noise_brier_curve,
     rpsfw_test_data,
-    rpsfw_true_probabilities,
     simulate_rpsfw,
 )
 
@@ -115,20 +112,6 @@ def main() -> None:
         "rps_prediction_matrix.png",
     )
     save(plot_c_vectors(melo_rps, ncols=3), "rps_melo_c_vectors.png")
-    P_emp, _, names = empirical_probability_matrix(rps)
-    save(
-        plot_dominance_graph(names, P_emp, title="Rock-paper-scissors dominance graph"),
-        "rps_graph.png",
-    )
-    save(
-        plot_dominance_graph(
-            list(melo_rps.players),
-            np.asarray(matrix) > 0.5,
-            threshold=0.5,
-            title="mELO learned dominance graph",
-        ),
-        "rps_melo_graph.png",
-    )
 
     # -------------------------------------------------------------- RPSFW
     rpsfw = load_rpsfw()
@@ -164,17 +147,6 @@ def main() -> None:
         ),
         "melo_geometry.png",
     )
-    idx = {n: i for i, n in enumerate(RPSFW_NAMES)}
-    order = [idx[n] for n in names_fw]
-    P_true = rpsfw_true_probabilities(0.0)[np.ix_(order, order)]
-    stats["rpsfw"]["true_probabilities"] = P_true.tolist()
-    save(
-        plot_dominance_graph(
-            names_fw, P_true, title="Rock-paper-scissors-fire-water dominance graph"
-        ),
-        "rpsfw_graph.png",
-    )
-
     # ------------------------------------------------ geometry of Schur/Hodge
     T = np.array(
         [
