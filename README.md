@@ -34,9 +34,9 @@ predicts 0.5 for every pair.
 
 ```mermaid
 flowchart LR
-    PAPER((PAPER))
-    ROCK((ROCK))
-    SCISSORS((SCISSORS))
+    PAPER(("<span style='display:inline-block;width:9ch;text-align:center'>PAPER</span>"))
+    ROCK(("<span style='display:inline-block;width:9ch;text-align:center'>ROCK</span>"))
+    SCISSORS(("<span style='display:inline-block;width:9ch;text-align:center'>SCISSORS</span>"))
     PAPER --> ROCK
     ROCK --> SCISSORS
     SCISSORS --> PAPER
@@ -220,11 +220,11 @@ m2.prediction_matrix(names, decimals=3)
 
 ```mermaid
 flowchart LR
-    FIRE((FIRE))
-    PAPER((PAPER))
-    ROCK((ROCK))
-    SCISSORS((SCISSORS))
-    WATER((WATER))
+    FIRE(("<span style='display:inline-block;width:9ch;text-align:center'>FIRE</span>"))
+    PAPER(("<span style='display:inline-block;width:9ch;text-align:center'>PAPER</span>"))
+    ROCK(("<span style='display:inline-block;width:9ch;text-align:center'>ROCK</span>"))
+    SCISSORS(("<span style='display:inline-block;width:9ch;text-align:center'>SCISSORS</span>"))
+    WATER(("<span style='display:inline-block;width:9ch;text-align:center'>WATER</span>"))
     PAPER --> ROCK
     ROCK --> SCISSORS
     SCISSORS --> PAPER
