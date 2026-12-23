@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import numpy as np
 import pytest
 
 from melo import grid_search, optimize_hyperparameters, refit_best
@@ -92,3 +93,40 @@ def test_optimize_hyperparameters_melo_and_errors():
         optimize_hyperparameters(data, model="melo", initial=[1.0])
     with pytest.raises(ValueError):
         optimize_hyperparameters(data, model="elo", initial=[1.0], metric="bogus")
+
+
+def test_walk_forward_and_compare_models():
+    from melo import (
+        BacktestResult,
+        ModelComparison,
+        compare_models,
+        fit_elo,
+        fit_melo,
+        walk_forward,
+    )
+
+    data = load_rps()
+    elo = fit_elo(data)
+    k1 = fit_melo(data, k=1)
+    result = walk_forward(data, model="melo", k=1, evaluation=(20, 100))
+    assert isinstance(result, BacktestResult)
+    assert len(result) == 80
+    scores = result.metrics()
+    assert {"log_loss", "brier_score", "accuracy", "n"} <= set(scores)
+    assert result.losses("brier_score").shape == (80,)
+    assert result.to_frame().shape[0] == 80
+    assert "BacktestResult" in repr(result)
+
+    comparison = compare_models({"Elo": elo, "mELO k=1": k1}, evaluation=(20, 100), baseline="Elo")
+    assert isinstance(comparison, ModelComparison)
+    assert len(comparison) == 2
+    assert comparison.best_model_name == "mELO k=1"
+    assert comparison.to_frame().shape[0] == 2
+    assert "dm_stat_vs_baseline" in comparison.rows[0]
+    stat, pval = comparison.diebold_mariano("mELO k=1", "Elo")
+    assert np.isfinite(stat) and 0.0 <= pval <= 1.0
+    assert "ModelComparison" in repr(comparison)
+    with pytest.raises(ValueError):
+        compare_models({})
+    with pytest.raises(KeyError):
+        compare_models({"Elo": elo}, baseline="nope")

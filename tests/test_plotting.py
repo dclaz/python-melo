@@ -98,3 +98,24 @@ def test_noise_plots_and_calibration_and_tuning():
     grid = grid_search(load_rps(), {"eta": [20.0, 27.0]}, model="elo")
     ax4 = plot_tuning(grid, key="eta")
     assert "eta" in ax4.get_xlabel()
+
+
+def test_new_diagnostic_plots():
+    from melo import compare_models, fit_elo, fit_melo
+    from melo.plotting import plot_c_norms, plot_learning_curve, plot_model_comparison
+
+    data = load_rps()
+    model = fit_melo(data, k=1, save_history=True)
+    ax = plot_c_norms(model)
+    assert ax.get_title() == "C-matrix norm over time"
+    ax2 = plot_learning_curve(model, window=10)
+    assert "learning curve" in ax2.get_title()
+    comparison = compare_models({"Elo": fit_elo(data), "mELO": model})
+    ax3 = plot_model_comparison(comparison)
+    assert "Model comparison" in ax3.get_title()
+    curve = plot_calibration([1, 0, 1, 0], [0.9, 0.1, 0.8, 0.2], confidence_bands=True)
+    assert curve.get_title() == "Calibration"
+    from melo import MELOModel
+
+    with pytest.raises(ValueError):
+        plot_c_norms(MELOModel(k=1).fit(data=data))

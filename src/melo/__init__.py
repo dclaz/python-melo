@@ -96,6 +96,7 @@ from .models import (
     EloModel,
     MELOModel,
     Rating,
+    load_model,
     prediction_matrix,
     sigmoid,
 )
@@ -112,12 +113,16 @@ from .simulation import (
     simulate_rpsfw,
 )
 from .tuning import (
+    BacktestResult,
+    ModelComparison,
     OptimizationResult,
     TuningResult,
+    compare_models,
     fit_model,
     grid_search,
     optimize_hyperparameters,
     refit_best,
+    walk_forward,
 )
 
 __version__ = "0.1.0"
@@ -129,6 +134,7 @@ __all__ = [
     "EloModel",
     "MELOModel",
     "Rating",
+    "load_model",
     "prediction_matrix",
     "sigmoid",
     "ALPHA_ELO",
@@ -177,6 +183,10 @@ __all__ = [
     "optimize_hyperparameters",
     "fit_model",
     "refit_best",
+    "BacktestResult",
+    "walk_forward",
+    "ModelComparison",
+    "compare_models",
     "TuningResult",
     "OptimizationResult",
     "calibration_curve",

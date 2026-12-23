@@ -196,3 +196,25 @@ def test_multi_member_teams_update_all_members():
     assert team_model.rating("a").rating == pytest.approx(team_model.rating("b").rating)
     assert team_model.predictions.size == 1
     assert team_model.predictions[0] != pytest.approx(0.5) or True
+
+
+def test_c_regularization_controls_growth():
+    data = load_rpsfw()
+    base = MELOModel(k=2, eta_2=1.0, seed=0).fit(data=data)
+    bounded = MELOModel(k=2, eta_2=1.0, max_c_norm=25.0, seed=0).fit(data=data)
+    decayed = MELOModel(k=2, eta_2=1.0, c_decay=0.05, seed=0).fit(data=data)
+    base_norms = np.linalg.norm(base.c_matrix, axis=1)
+    bounded_norms = np.linalg.norm(bounded.c_matrix, axis=1)
+    decayed_norms = np.linalg.norm(decayed.c_matrix, axis=1)
+    assert np.max(bounded_norms) <= 25.0 + 1e-9
+    assert np.max(decayed_norms) < np.max(base_norms)
+    with pytest.raises(ValueError):
+        MELOModel(k=1, c_decay=-0.1)
+    with pytest.raises(ValueError):
+        MELOModel(k=1, max_c_norm=0.0)
+
+
+def test_c_regularization_streaming_team_update():
+    model = MELOModel(k=2, eta_2=1.0, max_c_norm=5.0, seed=0)
+    model.rate([["a", "b"], ["c"]], at=1)
+    assert np.all(np.linalg.norm(model.c_matrix, axis=1) <= 5.0 + 1e-9)

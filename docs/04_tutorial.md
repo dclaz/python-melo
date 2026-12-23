@@ -105,6 +105,25 @@ melo = fit_melo(rps, k=1)
 elo = fit_elo(rps)
 ```
 
+### Persistence and copying
+
+Fitted models can be saved to JSON and restored.  The state includes ratings,
+counters, C matrix, causal prediction records, available histories and the mELO
+random-number generator state:
+
+```python
+model.save("melo-model.json")
+from melo import load_model
+
+restored = load_model("melo-model.json")
+restored.rating("PAPER")
+
+clone = model.copy()          # independent copy for experiments
+payload = model.to_dict()     # plain JSON-serialisable dict
+restored = MELOModel.from_dict(payload)
+```
+
+
 ### Streaming results
 
 ```python
@@ -303,6 +322,22 @@ Options include `cyclic_only=False` (factor all of `A`), `smoothing` for 0/1
 empirical probabilities, and `clip`/`alpha`/`tol`.  See
 [07_c_initialisation.md](07_c_initialisation.md) for the full investigation.
 
+### Regularising C
+
+On noisy data a large `eta_2` can make C grow without bound.  Two optional
+constraints are available:
+
+- `c_decay`: multiplicative shrinkage applied to both players' C rows after
+  each match (e.g. `0.01`–`0.05` on AFL).
+- `max_c_norm`: hard L2-norm ceiling on every player's C row after each update.
+
+```python
+regularised = MELOModel(k=2, eta_2=1.0, max_c_norm=25.0).fit(data=afl)
+decayed = MELOModel(k=2, eta_2=1.0, c_decay=0.05).fit(data=afl)
+```
+
+Use `plot_c_norms(model)` to inspect the C row norms over time.
+
 ---
 
 ## 7. Tuning and evaluation
@@ -340,6 +375,33 @@ search.best_model                # refitted winning model
 `evaluation` is a slice or `(start, stop)` of positional match indices, a
 boolean mask, or an index array.  Because predictions are causal, scoring a
 slice of a fitted model is leak-free.
+
+### Backtesting and model comparison
+
+```python
+from melo import BacktestResult, ModelComparison, compare_models, walk_forward
+
+result = walk_forward(
+    rpsfw, model="melo", k=2, eta_1=16.0, eta_2=0.2,
+    evaluation=slice(100, 375),
+)
+result.metrics()                    # log_loss, brier_score, accuracy, n
+result.losses("log_loss")           # per-match losses
+result.to_frame()
+
+comparison = compare_models(
+    {"Elo": elo_model, "mELO k=1": melo_model},
+    evaluation=(100, 375),
+    baseline="Elo",
+)
+comparison.to_frame()
+comparison.best_model_name
+comparison.diebold_mariano("mELO k=1", "Elo")
+```
+
+`walk_forward` fits a causal online model and returns a `BacktestResult`;
+`compare_models` compares already-fitted models on the same prediction window
+and can attach paired Diebold–Mariano statistics against a baseline.
 
 ### Continuous optimisation
 
@@ -415,6 +477,7 @@ from melo.plotting import (
     plot_prediction_matrix, plot_dominance_graph,
     plot_schur_geometry, plot_melo_geometry, plot_noise_surface,
     plot_noise_curve, plot_calibration, plot_tuning,
+    plot_c_norms, plot_learning_curve, plot_model_comparison,
 )
 
 model = MELOModel(k=2).fit(data=rpsfw, save_history=True)
@@ -430,8 +493,11 @@ plot_schur_geometry(estimate_advantage_matrix(rps),
                     estimate_advantage_matrix(rpsfw)[:3, :3])
 plot_noise_surface(surface, [10, 20, 30], [0.05, 0.2])
 plot_noise_curve(curve)
-plot_calibration(outcome, prediction)
+plot_calibration(outcome, prediction, confidence_bands=True)
 plot_tuning(search, key="eta_2")
+plot_c_norms(model)                     # max and RMS C-row norms over time
+plot_learning_curve(model, window=50)   # rolling causal loss
+plot_model_comparison(comparison)       # bar chart from compare_models()
 ```
 
 `plot_ratings` and `plot_c_vectors` require `save_history=True`.
@@ -489,5 +555,8 @@ model.
   times are sorted.
 * **Weights** multiply the learning step for both ratings and, in mELO, C.
 * **C instability on noisy data**: keep `eta_2` small (e.g. 0.05–0.25 for
-  AFL), initialise from data, or tune on a validation window; large `eta_2`
-  can blow C up.
+  AFL), initialise from data, tune on a validation window, or enable
+  `c_decay` / `max_c_norm`; large `eta_2` can blow C up.
+* **Persistence**: `model.save(path)` writes JSON; `load_model(path)` restores
+  the full state including RNG state; `model.copy()` gives an independent
+  clone.

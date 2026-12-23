@@ -95,6 +95,8 @@ def fit_melo(
     eta_1: float = 16.0,
     eta_2: float = 1.0,
     player1_advantage: float | np.ndarray = 0.0,
+    c_decay: float = 0.0,
+    max_c_norm: float | None = None,
     save_history: bool = True,
     sort: bool = True,
     seed: int | np.integer | None = 0,
@@ -115,6 +117,10 @@ def fit_melo(
         when omitted; otherwise 1.
     eta_1, eta_2
         Learning rates for ratings and the C matrix.
+    c_decay
+        Multiplicative shrinkage on both players' C rows after each match.
+    max_c_norm
+        Optional L2-norm ceiling on each player's C row after each update.
     player1_advantage
         Advantage in rating points for the first side.
     save_history
@@ -151,6 +157,8 @@ def fit_melo(
         eta_1=eta_1,
         eta_2=eta_2,
         player1_advantage=first_adv,
+        c_decay=c_decay,
+        max_c_norm=max_c_norm,
         seed=seed,
         save_history=save_history,
         track_predictions=kwargs.pop("track_predictions", True),
@@ -163,6 +171,8 @@ def fit_melo(
         sort=sort,
         initial_ratings=initial_ratings,
         initial_c_matrix=initial_c_matrix,
+        c_decay=c_decay,
+        max_c_norm=max_c_norm,
         seed=seed,
         **kwargs,
     )

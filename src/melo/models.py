@@ -18,9 +18,11 @@ are processed in input order and share a rating-history snapshot.
 
 from __future__ import annotations
 
+import json
 import math
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -39,6 +41,7 @@ __all__ = [
     "MELOModel",
     "sigmoid",
     "prediction_matrix",
+    "load_model",
 ]
 
 #: The Elo logistic scale: ``log(10) / 400`` rating points per log-odds unit.
@@ -119,6 +122,19 @@ class Rating:
     def __repr__(self) -> str:
         rank = "" if self.rank is None else f", rank={self.rank}"
         return f"Rating(name={self.name!r}, rating={self.rating:.6g}, matches={self.matches}{rank})"
+
+
+def _jsonable(value: Any) -> Any:
+    """Recursively convert numpy scalars/arrays into plain JSON values."""
+    if isinstance(value, dict):
+        return {str(key): _jsonable(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_jsonable(item) for item in value]
+    if isinstance(value, np.ndarray):
+        return value.tolist()
+    if isinstance(value, np.generic):
+        return value.item()
+    return value
 
 
 def _team_names(team: TeamLike) -> list[str]:
@@ -688,6 +704,149 @@ class BaseRatingModel:
             return None
         return log_loss(self.outcomes, self.predictions)
 
+    def to_dict(self) -> dict[str, Any]:
+        """Return a JSON-serialisable snapshot of the full model state.
+
+        Includes configuration, per-player state, causal prediction history,
+        rating/C histories when available, and the RNG state for mELO.
+        """
+        history = self.rating_history
+        periods = self.periods
+        payload: dict[str, Any] = {
+            "format": "melo-model",
+            "format_version": 1,
+            "model_type": type(self).__name__,
+            "players": list(self.players),
+            "initial_rating": float(self.initial_rating),
+            "player1_advantage": float(self.player1_advantage),
+            "save_history": bool(self.save_history),
+            "track_predictions": bool(self.track_predictions),
+            "sort": bool(self.sort),
+            "period_count": int(self._period_count),
+            "clock": float(self._clock),
+            "ratings": self._rating.tolist(),
+            "matches": self._games.tolist(),
+            "wins": self._wins.tolist(),
+            "draws": self._draws.tolist(),
+            "losses": self._losses.tolist(),
+            "last_period": self._last_period.tolist(),
+            "predictions": self.predictions.tolist(),
+            "outcomes": self.outcomes.tolist(),
+            "periods": None if periods is None else periods.tolist(),
+            "history": None if history is None else history.tolist(),
+        }
+        if isinstance(self, EloModel):
+            payload["eta"] = float(self.eta)
+        if isinstance(self, MELOModel):
+            c_history = self.c_history
+            payload.update(
+                {
+                    "k": int(self.k),
+                    "eta_1": float(self.eta_1),
+                    "eta_2": float(self.eta_2),
+                    "c_decay": float(self.c_decay),
+                    "max_c_norm": self.max_c_norm,
+                    "c_matrix": self._c.tolist(),
+                    "c_initial": self._c0.tolist(),
+                    "c_history": None if c_history is None else c_history.tolist(),
+                    "rng_state": _jsonable(self._rng.bit_generator.state),
+                }
+            )
+        return payload
+
+    @classmethod
+    def from_dict(cls, payload: dict[str, Any]) -> BaseRatingModel:
+        """Rebuild a model from :meth:`to_dict` output."""
+        kind = payload.get("model_type")
+        target: type[BaseRatingModel]
+        if kind == "EloModel":
+            target = EloModel
+        elif kind == "MELOModel":
+            target = MELOModel
+        else:
+            raise ValueError(f"unknown serialized model_type {kind!r}")
+        if cls not in (BaseRatingModel, target):
+            raise ValueError(f"payload contains a {kind}, cannot load as {cls.__name__}")
+        if target is EloModel:
+            model: BaseRatingModel = EloModel(
+                initial_rating=float(payload["initial_rating"]),
+                eta=float(payload.get("eta", 16.0)),
+                player1_advantage=float(payload["player1_advantage"]),
+                save_history=bool(payload.get("save_history", False)),
+                track_predictions=bool(payload.get("track_predictions", True)),
+            )
+        else:
+            model = MELOModel(
+                k=int(payload.get("k", 1)),
+                initial_rating=float(payload["initial_rating"]),
+                eta_1=float(payload.get("eta_1", 16.0)),
+                eta_2=float(payload.get("eta_2", 1.0)),
+                player1_advantage=float(payload["player1_advantage"]),
+                c_decay=float(payload.get("c_decay", 0.0)),
+                max_c_norm=payload.get("max_c_norm"),
+                seed=None,
+                save_history=bool(payload.get("save_history", False)),
+                track_predictions=bool(payload.get("track_predictions", True)),
+            )
+        model.sort = bool(payload.get("sort", True))
+        players = [str(name) for name in payload.get("players", [])]
+        model.players = players
+        model._index = {name: i for i, name in enumerate(players)}
+        model._rating = np.asarray(payload["ratings"], dtype=np.float64)
+        model._games = np.asarray(payload["matches"], dtype=np.int64)
+        model._wins = np.asarray(payload["wins"], dtype=np.float64)
+        model._draws = np.asarray(payload["draws"], dtype=np.float64)
+        model._losses = np.asarray(payload["losses"], dtype=np.float64)
+        model._last_period = np.asarray(payload["last_period"], dtype=np.int64)
+        model._period_count = int(payload.get("period_count", 0))
+        model._clock = float(payload.get("clock", 0.0))
+        model._preds_list = [float(v) for v in payload.get("predictions", [])]
+        model._outcomes_list = [float(v) for v in payload.get("outcomes", [])]
+        model._preds_cache = None
+        model._outcomes_cache = None
+        model._history_cache = None
+        model._snapshots = None
+        history = payload.get("history")
+        if history is not None:
+            model._history_array = np.asarray(history, dtype=np.float64)
+            periods = payload.get("periods")
+            model._periods_internal = (
+                np.asarray(periods, dtype=np.float64)
+                if periods is not None
+                else np.arange(1, model._history_array.shape[1] + 1, dtype=np.float64)
+            )
+        else:
+            model._history_array = None
+            model._periods_internal = None
+        if target is MELOModel:
+            assert isinstance(model, MELOModel)
+            model._c = np.asarray(payload["c_matrix"], dtype=np.float64).reshape(
+                len(players), model._dim
+            )
+            model._c0 = np.asarray(payload["c_initial"], dtype=np.float64).reshape(
+                len(players), model._dim
+            )
+            c_history = payload.get("c_history")
+            model._c_history_array = (
+                np.asarray(c_history, dtype=np.float64) if c_history is not None else None
+            )
+            rng_state = payload.get("rng_state")
+            if rng_state is not None:
+                model._rng = np.random.default_rng(None)
+                model._rng.bit_generator.state = rng_state
+        return model
+
+    def save(self, path: Any) -> Path:
+        """Write the model state to a JSON file."""
+        destination = Path(path)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(json.dumps(self.to_dict(), indent=2), encoding="utf-8")
+        return destination
+
+    def copy(self) -> BaseRatingModel:
+        """Return an independent copy of the model."""
+        return type(self).from_dict(self.to_dict())
+
     def to_frame(self, *, sort: bool | None = None) -> Any:
         """Return the current ratings as a pandas DataFrame."""
         try:
@@ -987,6 +1146,16 @@ class BaseRatingModel:
                 self._c[i] += shift_a
             for j in idx_b:
                 self._c[j] += shift_b
+            c_decay = float(getattr(self, "c_decay", 0.0))
+            max_c_norm = getattr(self, "max_c_norm", None)
+            if c_decay:
+                for i in idx_a + idx_b:
+                    self._c[i] *= 1.0 - c_decay
+            if max_c_norm is not None:
+                for i in idx_a + idx_b:
+                    norm = float(np.linalg.norm(self._c[i]))
+                    if norm > max_c_norm:
+                        self._c[i] *= max_c_norm / norm
         for i in idx_a + idx_b:
             self._games[i] += 1
         if outcome == 1.0:
@@ -1526,6 +1695,8 @@ class MELOModel(BaseRatingModel):
         eta_2: float = 1.0,
         player1_advantage: float = 0.0,
         initial_c_matrix: Any = None,
+        c_decay: float = 0.0,
+        max_c_norm: float | None = None,
         seed: int | np.integer | None = 0,
         save_history: bool = False,
         track_predictions: bool = True,
@@ -1546,6 +1717,12 @@ class MELOModel(BaseRatingModel):
             raise ValueError("learning rates must be non-negative")
         self.eta_1 = float(eta_1)
         self.eta_2 = float(eta_2)
+        if not 0.0 <= c_decay < 1.0:
+            raise ValueError(f"c_decay must lie in [0, 1), got {c_decay}")
+        if max_c_norm is not None and max_c_norm <= 0.0:
+            raise ValueError(f"max_c_norm must be positive, got {max_c_norm}")
+        self.c_decay = float(c_decay)
+        self.max_c_norm = None if max_c_norm is None else float(max_c_norm)
         self._rng = np.random.default_rng(seed)
         self._c = np.zeros((0, self._dim), dtype=np.float64)
         self._c0 = np.zeros((0, self._dim), dtype=np.float64)
@@ -1755,6 +1932,9 @@ class MELOModel(BaseRatingModel):
         alpha = ALPHA_ELO
         eta_1 = self.eta_1
         eta_2 = self.eta_2
+        c_decay = self.c_decay
+        max_c_norm = self.max_c_norm
+        retain = 1.0 - c_decay
         exp = math.exp
         period_end_pos = 0
         end_index = int(period_ends[0]) if n_periods else -1
@@ -1791,6 +1971,19 @@ class MELOModel(BaseRatingModel):
                     c[bi + b + 1] = ci1 - step * cj0
                     c[bj + b] = cj0 - step * ci1
                     c[bj + b + 1] = cj1 + step * ci0
+                if c_decay:
+                    for b in range(0, dim, 2):
+                        c[bi + b] *= retain
+                        c[bi + b + 1] *= retain
+                        c[bj + b] *= retain
+                        c[bj + b + 1] *= retain
+                if max_c_norm is not None:
+                    for base in (bi, bj):
+                        norm = math.sqrt(sum(c[base + b] * c[base + b] for b in range(dim)))
+                        if norm > max_c_norm:
+                            scale = max_c_norm / norm
+                            for b in range(dim):
+                                c[base + b] *= scale
 
             games[i] += 1
             games[j] += 1
@@ -1870,6 +2063,8 @@ class MELOModel(BaseRatingModel):
         initial_rating: float | None = None,
         eta_1: float | None = None,
         eta_2: float | None = None,
+        c_decay: float | None = None,
+        max_c_norm: float | None = None,
         seed: int | np.integer | None = None,
     ) -> MELOModel:
         """Fit an mELO model to a whole table of matches.
@@ -1890,6 +2085,14 @@ class MELOModel(BaseRatingModel):
             if eta_2 < 0:
                 raise ValueError("eta_2 must be non-negative")
             self.eta_2 = float(eta_2)
+        if c_decay is not None:
+            if not 0.0 <= c_decay < 1.0:
+                raise ValueError(f"c_decay must lie in [0, 1), got {c_decay}")
+            self.c_decay = float(c_decay)
+        if max_c_norm is not None:
+            if max_c_norm <= 0.0:
+                raise ValueError(f"max_c_norm must be positive, got {max_c_norm}")
+            self.max_c_norm = float(max_c_norm)
         if seed is not None and len(self.players) == 0:
             self._rng = np.random.default_rng(seed)
         table = _coerce_fit_input(home, away, outcome, times, data)
@@ -2010,3 +2213,10 @@ def prediction_matrix(
             raise ImportError("pandas is needed for as_frame=True") from exc
         return pd.DataFrame(mat, index=names, columns=names)
     return mat
+
+
+def load_model(path: Any) -> BaseRatingModel:
+    """Load a model previously saved with ``model.save(path)``."""
+    source = Path(path)
+    payload = json.loads(source.read_text(encoding="utf-8"))
+    return BaseRatingModel.from_dict(payload)

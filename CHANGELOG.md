@@ -35,3 +35,20 @@ Initial Python implementation of multidimensional Elo ratings.
 * Python >= 3.12, pandas >= 2, current numpy, SciPy and matplotlib.
 * Newer AFL archive (2009–2026), updated examples/figures/docs.
 * Cleaned the public API and documentation.
+
+### Completeness additions
+
+* Optional C-matrix regularisation: `c_decay` (row shrinkage per match) and
+  `max_c_norm` (L2-norm ceiling), with `plot_c_norms` diagnostic.
+* Model persistence: `to_dict()`, `from_dict()`, `save(path)`,
+  `load_model(path)` and `copy()`; JSON format preserves ratings, counters,
+  C state, histories, prediction records and mELO RNG state.
+* Evaluation helpers: `walk_forward` / `BacktestResult` and
+  `compare_models` / `ModelComparison` with per-match losses and paired
+  Diebold-Mariano tests.
+* New plots: `plot_c_norms`, `plot_learning_curve`, `plot_model_comparison`
+  and optional `confidence_bands` in `plot_calibration`.
+* New examples: `regularised_c.py`, `streaming_fixtures.py`,
+  `compare_models.py` and `quickstart.ipynb`.
+* GitHub Actions CI (tests/coverage/lint/mypy/docs/build on Python 3.12/3.13)
+  and tag-triggered PyPI trusted-publishing release workflow.

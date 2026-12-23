@@ -289,7 +289,12 @@ model.leaderboard(top=5)            # best-first list[Rating]
 model.predict_win([["Geelong"], ["Carlton"], ["Essendon"]])
 model.predict_rank([["Geelong"], ["Carlton"], ["Essendon"]])
 model.advantage_matrix              # C Omega C'
+model.save("model.json")            # persist full state (JSON); load_model(...)
 ```
+
+`MELOModel` also supports optional C regularisation with `c_decay` and
+`max_c_norm` for noisy data, plus `walk_forward` / `compare_models` helpers for
+back-testing and paired model comparisons.
 
 `Rating` carries `.name`, `.rating` (aliases `.score`, `.mu`), `.matches`,
 `.wins`, `.draws`, `.losses`, `.lag`, `.rank`, `.ordinal()` and — for mELO —
@@ -392,6 +397,11 @@ mkdocs serve
 
 Figures live in [docs/images](docs/images) and are regenerated deterministically
 by `python examples/generate_docs_assets.py`.
+
+Runnable examples live in [examples](examples): the RPS/RPSFW walkthroughs,
+AFL tuning with `k=1`/`k=2`, noise simulation, C initialisation and
+regularisation, streaming fixtures, model comparison, and a Jupyter
+`quickstart.ipynb`.
 
 ---
 

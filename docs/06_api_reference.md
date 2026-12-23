@@ -12,9 +12,9 @@ from melo import EloModel, MELOModel, Rating, fit_elo, fit_melo
 | Object | Purpose |
 | --- | --- |
 | `EloModel(*, initial_rating=0.0, eta=16.0, player1_advantage=0.0, save_history=False, track_predictions=True)` | Stateful Elo model |
-| `MELOModel(*, k=1, initial_rating=0.0, eta_1=16.0, eta_2=1.0, player1_advantage=0.0, initial_c_matrix=None, seed=0, save_history=False, track_predictions=True)` | Stateful mELO model |
+| `MELOModel(*, k=1, initial_rating=0.0, eta_1=16.0, eta_2=1.0, player1_advantage=0.0, initial_c_matrix=None, c_decay=0.0, max_c_norm=None, seed=0, save_history=False, track_predictions=True)` | Stateful mELO model with optional C regularisation |
 | `fit_elo(match_data, *, initial_ratings=None, initial_rating=0.0, eta=16.0, player1_advantage=0.0, save_history=True, sort=True)` | Fit Elo in one call |
-| `fit_melo(match_data, *, initial_ratings=None, initial_c_matrix=None, initial_rating=0.0, k=None, eta_1=16.0, eta_2=1.0, player1_advantage=0.0, save_history=True, sort=True, seed=0)` | Fit mELO in one call |
+| `fit_melo(match_data, *, initial_ratings=None, initial_c_matrix=None, initial_rating=0.0, k=None, eta_1=16.0, eta_2=1.0, player1_advantage=0.0, c_decay=0.0, max_c_norm=None, save_history=True, sort=True, seed=0)` | Fit mELO in one call |
 | `Rating(name, rating, matches=0, wins=0.0, draws=0.0, losses=0.0, lag=0, rank=None, c_vector=None)` | Frozen rating record |
 
 `Rating` exposes `.score` and `.mu` aliases for `.rating`, and
@@ -37,6 +37,9 @@ from melo import EloModel, MELOModel, Rating, fit_elo, fit_melo
 | `predict_rank(teams, *, player1_advantage=None, tie_tol=1e-9)` | Dense 1-based ranks and probabilities |
 | `prediction_matrix(agents, *, decimals=4, as_frame=False, min_games=0, default_ratings=None, player1_advantage=None)` | Pairwise win-probability matrix |
 | `to_frame(sort=None)` | pandas DataFrame of current ratings (plus `c_*` for mELO) |
+| `to_dict()` / `from_dict(payload)` | JSON-serialisable full state / rebuild model |
+| `save(path)` / `load_model(path)` | Persist and restore full model state as JSON |
+| `copy()` | Independent deep copy of the model |
 | `predictions`, `outcomes`, `log_loss` | Causal pre-match forecasts and loss |
 | `rating_history`, `periods` | Rating history `(players, periods, [rating, matches, lag])` and period labels |
 | `players`, `__len__`, `__contains__` | Container protocol |
@@ -46,6 +49,7 @@ from melo import EloModel, MELOModel, Rating, fit_elo, fit_melo
 | Property / method | Description |
 | --- | --- |
 | `k`, `eta_1`, `eta_2` | Model configuration (`eta` aliases `eta_1`) |
+| `c_decay`, `max_c_norm` | Optional C-row decay per match and L2-norm ceiling |
 | `c_matrix` | Current `n x 2k` C matrix (copy) |
 | `c_history` | C history `(players, periods, 2k)` |
 | `advantage_matrix` | `A = C Omega C'` |
@@ -125,7 +129,9 @@ from melo import (
 | `grid_search(data, grid, *, model="melo", base_params=None, metric="log_loss", evaluation=None, keep_best_model=True)` | Exhaustive grid search |
 | `optimize_hyperparameters(data, *, model="melo", initial, bounds=None, method="L-BFGS-B", param_names=None, evaluation=None, metric="log_loss", base_params=None, seed=1337, options=None)` | SciPy optimisation |
 | `refit_best(data, best_params, *, model="melo")` | Refit from a parameter dict |
-| `TuningResult`, `OptimizationResult` | Result containers |
+| `walk_forward(data, *, model="melo", evaluation=None, keep_model=True, **params)` | Fit and return a causal `BacktestResult` |
+| `compare_models(models, *, evaluation=None, metric="log_loss", baseline=None)` | Compare fitted models, metrics and Diebold-Mariano tests |
+| `TuningResult`, `OptimizationResult`, `BacktestResult`, `ModelComparison` | Result containers |
 
 Default optimised names are `("eta", "player1_advantage")` for Elo and
 `("eta_1", "eta_2", "player1_advantage")` for mELO.
@@ -160,7 +166,8 @@ Default optimised names are `("eta", "player1_advantage")` for Elo and
 `plot_ratings`, `plot_c_vectors`, `plot_advantage_matrix`,
 `plot_prediction_matrix`, `plot_dominance_graph`, `plot_schur_geometry`,
 `plot_melo_geometry`, `plot_noise_surface`, `plot_noise_curve`,
-`plot_calibration`, `plot_tuning`.
+`plot_calibration(..., confidence_bands=False)`, `plot_tuning`,
+`plot_c_norms`, `plot_learning_curve`, `plot_model_comparison`.
 
 ## Nash averaging (`melo.nash`)
 

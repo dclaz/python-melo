@@ -27,6 +27,9 @@ __all__ = [
     "plot_noise_curve",
     "plot_calibration",
     "plot_tuning",
+    "plot_c_norms",
+    "plot_learning_curve",
+    "plot_model_comparison",
 ]
 
 
@@ -527,6 +530,7 @@ def plot_calibration(
     *,
     bins: int = 10,
     strategy: str = "uniform",
+    confidence_bands: bool = False,
     ax: Any = None,
     figsize: tuple[float, float] = (5, 5),
     **kwargs: Any,
@@ -535,6 +539,17 @@ def plot_calibration(
     curve = calibration_curve(outcome, prediction, bins=bins, strategy=strategy)
     ax = _axes(ax, figsize=figsize)
     ax.plot([0, 1], [0, 1], color="0.5", linestyle="--", label="perfect")
+    if confidence_bands:
+        counts = np.maximum(curve.counts, 1.0)
+        err = 1.96 * np.sqrt(curve.observed * (1.0 - curve.observed) / counts)
+        ax.fill_between(
+            curve.mean_predicted,
+            np.clip(curve.observed - err, 0.0, 1.0),
+            np.clip(curve.observed + err, 0.0, 1.0),
+            color="tab:blue",
+            alpha=0.2,
+            label="95% band",
+        )
     ax.plot(curve.mean_predicted, curve.observed, marker="o", color="tab:blue", label="model")
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
@@ -564,4 +579,107 @@ def plot_tuning(
     ax.set_ylabel(result.metric)
     ax.set_title(f"{result.model.upper()} sensitivity to {key}")
     ax.grid(alpha=0.25)
+    return ax
+
+
+def plot_c_norms(
+    model: MELOModel,
+    *,
+    ax: Any = None,
+    figsize: tuple[float, float] = (10, 4),
+    log_scale: bool = False,
+    **kwargs: Any,
+) -> Any:
+    """Plot the RMS and maximum C-row norms over time.
+
+    Useful for diagnosing C-matrix growth or verifying that ``c_decay`` /
+    ``max_c_norm`` keep it under control.
+    """
+    if not isinstance(model, MELOModel):
+        raise TypeError("plot_c_norms() needs a MELOModel")
+    c_hist = model.c_history
+    if c_hist is None:
+        raise ValueError("model has no C history; fit with save_history=True")
+    c_hist = np.asarray(c_hist, dtype=np.float64)
+    norms = np.linalg.norm(c_hist, axis=2)  # (players, periods)
+    max_norm = norms.max(axis=0)
+    rms_norm = np.sqrt(np.mean(norms**2, axis=0))
+    times = _period_values(model)
+    ax = _axes(ax, figsize=figsize)
+    ax.plot(times, max_norm, label="max row norm")
+    ax.plot(times, rms_norm, label="RMS row norm")
+    if log_scale:
+        ax.set_yscale("log")
+    ax.set_title("C-matrix norm over time")
+    ax.set_xlabel("Time period")
+    ax.set_ylabel("||c_i||₂")
+    ax.legend(fontsize="small")
+    ax.grid(alpha=0.25)
+    return ax
+
+
+def plot_learning_curve(
+    model: BaseRatingModel,
+    *,
+    window: int | None = None,
+    kind: str = "log_loss",
+    ax: Any = None,
+    figsize: tuple[float, float] = (10, 4),
+    **kwargs: Any,
+) -> Any:
+    """Plot causal loss over the processed matches.
+
+    With ``window=None`` this is the running mean from the first match; with
+    an integer ``window`` it is a rolling mean of that many matches.
+    """
+    outcomes = model.outcomes
+    predictions = model.predictions
+    if outcomes.size == 0:
+        raise ValueError("model has no recorded predictions")
+    if kind == "brier_score":
+        losses = (outcomes - predictions) ** 2
+    elif kind == "log_loss":
+        tol = float(np.finfo(np.float64).epsneg)
+        p = np.clip(predictions, tol, 1.0 - tol)
+        losses = -(outcomes * np.log(p) + (1.0 - outcomes) * np.log(1.0 - p))
+    else:
+        raise ValueError("kind must be 'log_loss' or 'brier_score'")
+    if window is None:
+        values = np.cumsum(losses) / np.arange(1, losses.size + 1)
+        x = np.arange(1, losses.size + 1)
+    else:
+        if window < 1:
+            raise ValueError("window must be positive")
+        kernel = np.ones(int(window)) / float(window)
+        values = np.convolve(losses, kernel, mode="valid")
+        x = np.arange(int(window), losses.size + 1)
+    ax = _axes(ax, figsize=figsize)
+    ax.plot(x, values)
+    ax.set_title(f"Causal learning curve ({kind})")
+    ax.set_xlabel("Match")
+    ax.set_ylabel(kind.replace("_", " "))
+    ax.grid(alpha=0.25)
+    return ax
+
+
+def plot_model_comparison(
+    comparison: Any,
+    *,
+    metric: str | None = None,
+    ax: Any = None,
+    figsize: tuple[float, float] = (8, 4),
+    **kwargs: Any,
+) -> Any:
+    """Bar chart of a :class:`melo.tuning.ModelComparison`."""
+    metric = comparison.metric if metric is None else metric
+    rows = comparison.rows
+    if not rows or metric not in rows[0]:
+        raise ValueError(f"metric {metric!r} not found in comparison")
+    labels = [str(row["model"]) for row in rows]
+    values = [float(row[metric]) for row in rows]
+    ax = _axes(ax, figsize=figsize)
+    ax.bar(labels, values, color=_plt().get_cmap("tab10")(np.arange(len(labels)) % 10))
+    ax.set_ylabel(metric.replace("_", " "))
+    ax.set_title(f"Model comparison ({metric})")
+    ax.grid(axis="y", alpha=0.25)
     return ax

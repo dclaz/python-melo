@@ -222,6 +222,8 @@ represent exactly), so a `k=2` Schur truncation leaves a large residual
 (`error ~ 6.1e5`).  Warm-starting from that estimate gives a test log-loss of
 0.5912, still worse than `k=1` (0.5779).
 
+`max_c_norm` and `c_decay` are available as additional safeguards when large
+`eta_2` is unavoidable (see [07_c_initialisation.md](07_c_initialisation.md)).
 The practical conclusion is to choose `k` by validation performance rather
 than assuming more capacity helps.  For AFL, `k=1` with a small `eta_2` is the
 better trade-off; `k=2` is appropriate for genuinely richer cyclic structure

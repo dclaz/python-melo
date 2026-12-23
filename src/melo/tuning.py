@@ -18,7 +18,7 @@ from typing import Any
 import numpy as np
 
 from ._data import MatchTable, parse_match_data
-from .metrics import evaluate
+from .metrics import DEFAULT_TOL, diebold_mariano, evaluate
 from .models import EloModel, MELOModel
 
 __all__ = [
@@ -28,6 +28,10 @@ __all__ = [
     "optimize_hyperparameters",
     "fit_model",
     "refit_best",
+    "BacktestResult",
+    "walk_forward",
+    "ModelComparison",
+    "compare_models",
     "DEFAULT_ELO_NAMES",
     "DEFAULT_MELO_NAMES",
 ]
@@ -80,6 +84,8 @@ def fit_model(data: Any, *, model: str = "melo", **params: Any) -> EloModel | ME
             "seed",
             "initial_c_matrix",
             "initial_ratings",
+            "c_decay",
+            "max_c_norm",
         },
     }[kind]
     unknown = set(params) - allowed
@@ -107,6 +113,8 @@ def fit_model(data: Any, *, model: str = "melo", **params: Any) -> EloModel | ME
             eta_1=params.get("eta_1", 16.0),
             eta_2=params.get("eta_2", 1.0),
             player1_advantage=float(np.asarray(p1_adv).ravel()[0]),
+            c_decay=params.get("c_decay", 0.0),
+            max_c_norm=params.get("max_c_norm"),
             seed=seed,
             save_history=False,
         )
@@ -366,3 +374,193 @@ def refit_best(
     """Fit a fresh model with a winning parameter dictionary."""
     params = {k: v for k, v in best_params.items() if k not in _METRIC_KEYS}
     return fit_model(data, model=model, **params)
+
+
+def _per_match_loss(
+    outcome: np.ndarray, prediction: np.ndarray, tol: float = DEFAULT_TOL
+) -> np.ndarray:
+    p = np.clip(prediction, tol, 1.0 - tol)
+    return -(outcome * np.log(p) + (1.0 - outcome) * np.log(1.0 - p))
+
+
+@dataclass
+class BacktestResult:
+    """Causal forecasts and losses from one model on an evaluation slice."""
+
+    predictions: np.ndarray
+    outcomes: np.ndarray
+    model_name: str = "model"
+    model: Any = field(default=None, repr=False)
+
+    def __len__(self) -> int:
+        return int(self.predictions.size)
+
+    def metrics(self, *, tol: float = DEFAULT_TOL) -> dict[str, float]:
+        """Log-loss, Brier score, accuracy and sample size."""
+        return evaluate(self.outcomes, self.predictions, tol=tol)
+
+    def losses(self, kind: str = "log_loss", *, tol: float = DEFAULT_TOL) -> np.ndarray:
+        """Per-match losses, useful for paired comparisons."""
+        if kind == "brier_score":
+            return (self.outcomes - self.predictions) ** 2
+        if kind == "log_loss":
+            return _per_match_loss(self.outcomes, self.predictions, tol=tol)
+        raise ValueError("kind must be 'log_loss' or 'brier_score'")
+
+    def to_frame(self) -> Any:
+        """Return the forecasts as a pandas DataFrame."""
+        import pandas as pd
+
+        return pd.DataFrame(
+            {
+                "outcome": self.outcomes,
+                "prediction": self.predictions,
+                "log_loss": self.losses("log_loss"),
+                "brier_score": self.losses("brier_score"),
+            }
+        )
+
+    def __repr__(self) -> str:
+        scores = self.metrics()
+        return (
+            f"BacktestResult({self.model_name}, n={len(self)}, "
+            f"log_loss={scores['log_loss']:.4f}, accuracy={scores['accuracy']:.3f})"
+        )
+
+
+def walk_forward(
+    data: Any,
+    *,
+    model: str = "melo",
+    evaluation: Any = None,
+    keep_model: bool = True,
+    **params: Any,
+) -> BacktestResult:
+    """Fit a causal online model and return its forecasts on a match slice.
+
+    This is a thin convenience wrapper around :func:`fit_model`: the model
+    predicts each match before updating, so scoring any slice of the fitted
+    sequence is leak-free.
+    """
+    table = data if isinstance(data, MatchTable) else parse_match_data(data)
+    fitted = fit_model(table, model=model, **params)
+    indices = _eval_indices(len(table), evaluation)
+    return BacktestResult(
+        predictions=fitted.predictions[indices].copy(),
+        outcomes=fitted.outcomes[indices].copy(),
+        model_name=str(model),
+        model=fitted if keep_model else None,
+    )
+
+
+@dataclass
+class ModelComparison:
+    """Metrics and paired loss series for several fitted models."""
+
+    rows: list[dict[str, Any]]
+    metric: str = "log_loss"
+    baseline: str | None = None
+    losses: dict[str, np.ndarray] = field(default_factory=dict, repr=False)
+
+    def __post_init__(self) -> None:
+        reverse = self.metric in _MAXIMISE
+        self.rows.sort(key=lambda row: row[self.metric], reverse=reverse)
+
+    def __len__(self) -> int:
+        return len(self.rows)
+
+    @property
+    def best(self) -> dict[str, Any]:
+        """The best row according to :attr:`metric`."""
+        return self.rows[0]
+
+    @property
+    def best_model_name(self) -> str:
+        """Name of the best model."""
+        return str(self.rows[0]["model"])
+
+    def to_frame(self) -> Any:
+        """Return the comparison as a pandas DataFrame."""
+        import pandas as pd
+
+        return pd.DataFrame(self.rows)
+
+    def diebold_mariano(
+        self, model_a: str, model_b: str, *, horizon: int = 1
+    ) -> tuple[float, float]:
+        """Paired Diebold-Mariano test between two models' log-loss series."""
+        if model_a not in self.losses or model_b not in self.losses:
+            raise KeyError(f"unknown model in comparison; available: {sorted(self.losses)}")
+        return diebold_mariano(self.losses[model_a], self.losses[model_b], horizon=horizon)
+
+    def __repr__(self) -> str:
+        best = self.rows[0]
+        return (
+            f"ModelComparison({len(self.rows)} models, best={best['model']!r}, "
+            f"{self.metric}={best[self.metric]:.4f})"
+        )
+
+
+def compare_models(
+    models: Mapping[str, Any],
+    *,
+    evaluation: Any = None,
+    metric: str = "log_loss",
+    baseline: str | None = None,
+) -> ModelComparison:
+    """Compare already-fitted models on the same causal prediction window.
+
+    Parameters
+    ----------
+    models
+        Mapping from display name to fitted :class:`EloModel` or
+        :class:`MELOModel`.  Models must have recorded the same number of
+        matches (i.e. have been fitted on the same fixture list).
+    evaluation
+        Optional slice, ``(start, stop)`` pair, mask or index array applied to
+        the recorded predictions/outcomes.
+    metric
+        Ranking metric: ``"log_loss"``, ``"brier_score"`` or ``"accuracy"``.
+    baseline
+        Optional model name; adds paired Diebold-Mariano statistics against
+        it using per-match log-loss.
+    """
+    if not models:
+        raise ValueError("models must not be empty")
+    names = list(models)
+    first = models[names[0]]
+    n = int(first.predictions.size)
+    for name, model in models.items():
+        if int(model.predictions.size) != n:
+            raise ValueError(
+                f"model {name!r} has {model.predictions.size} predictions, expected {n}"
+            )
+        if not np.allclose(model.outcomes, first.outcomes):
+            raise ValueError(f"model {name!r} was scored on different outcomes")
+    if baseline is not None and baseline not in models:
+        raise KeyError(f"baseline {baseline!r} is not in models")
+    indices = _eval_indices(n, evaluation)
+    rows: list[dict[str, Any]] = []
+    losses: dict[str, np.ndarray] = {}
+    for name in names:
+        model = models[name]
+        outcomes = model.outcomes[indices]
+        predictions = model.predictions[indices]
+        scores = evaluate(outcomes, predictions)
+        rows.append({"model": name, **scores})
+        losses[name] = _per_match_loss(outcomes, predictions)
+    if baseline is not None:
+        base_loss = losses[baseline]
+        for row in rows:
+            name = row["model"]
+            if name == baseline:
+                row["dm_stat_vs_baseline"] = 0.0
+                row["dm_p_value_vs_baseline"] = 1.0
+            else:
+                stat, pvalue = diebold_mariano(losses[name], base_loss)
+                row["dm_stat_vs_baseline"] = stat
+                row["dm_p_value_vs_baseline"] = pvalue
+    comparison = ModelComparison(rows=rows, metric=metric, baseline=baseline, losses=losses)
+    if metric not in comparison.rows[0]:
+        raise ValueError(f"unknown metric {metric!r}")
+    return comparison

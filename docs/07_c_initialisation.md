@@ -110,6 +110,29 @@ rating vector.  Projecting C to remove that overlap would change
 the diagnostic rather than silently enforcing a projection that worsens the
 fit.
 
+## Regularisation: `c_decay` and `max_c_norm`
+
+Initialisation is not the only lever.  Two optional constraints are applied
+after every online C update:
+
+- **`c_decay`**: multiplicative shrinkage of both players' C rows, e.g.
+  `MELOModel(k=2, c_decay=0.05)`.
+- **`max_c_norm`**: hard L2-norm ceiling on each C row, e.g.
+  `MELOModel(k=2, max_c_norm=25.0)`.
+
+On the full AFL archive with the paper-default `eta_2=1` (which drives `k=2`
+C growth), `examples/regularised_c.py` shows:
+
+| Configuration (`k=2`) | max row norm | training log-loss |
+| --- | ---: | ---: |
+| no regularisation | 2.4e9 | 16.27 |
+| `max_c_norm=25` | 25.0 | 0.774 |
+| `c_decay=0.05` | 22.3 | 0.684 |
+| `eta_2=0.05` | 11.0 | 0.637 |
+
+Use `plot_c_norms(model)` to inspect C-row norms over time and verify that the
+chosen constraint keeps C bounded.
+
 ## Empirical investigation
 
 The study in `examples/c_initialisation_study.py` (and the generated figure
