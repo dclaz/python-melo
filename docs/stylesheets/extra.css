@@ -1,0 +1,7 @@
+/* Center standalone documentation figures. */
+.md-typeset p > img {
+  display: block;
+  margin: 1.2rem auto;
+  max-width: 100%;
+  height: auto;
+}

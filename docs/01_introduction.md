@@ -105,9 +105,11 @@ Elo's predictions are poor: all near 0.5, despite the throws forming a perfect
 cycle.  Its rating histories bounce around zero as each throw repeatedly beats
 one opponent and loses to the other.
 
-<p align="center">
-  <img src="images/rps_elo_ratings.png" width="620" alt="Elo ratings for rock-paper-scissors">
-</p>
+
+
+![Elo ratings for rock-paper-scissors](images/rps_elo_ratings.png){ width="620" }
+
+
 
 Because a single parameter per agent describes ability, Elo assumes relative
 abilities are transitive.  That assumption is incompatible with this game.
@@ -178,9 +180,11 @@ melo.prediction_matrix(["PAPER", "ROCK", "SCISSORS"], decimals=3)
 #        [0.999, 0.001, 0.5  ]])
 ```
 
-<p align="center">
-  <img src="images/rps_prediction_matrix.png" width="420" alt="mELO pairwise prediction matrix">
-</p>
+
+
+![mELO pairwise prediction matrix](images/rps_prediction_matrix.png){ width="420" }
+
+
 
 The ratings themselves need not be equal even in a symmetric cycle; what
 matters for prediction is the **advantage matrix**
@@ -199,24 +203,30 @@ melo.advantage_matrix.round(1)
 #        [ 1155.7, -1151.8,     0. ]])
 ```
 
-<p align="center">
-  <img src="images/rps_melo_c_vectors.png" width="680" alt="Evolution of C vectors for RPS">
-</p>
+
+
+![Evolution of C vectors for RPS](images/rps_melo_c_vectors.png){ width="680" }
+
+
 
 The C vectors converge quickly.  For any pair, `c_i Omega c_j'` is a signed
 area in the 2-D `C` plane:
 
-<p align="center">
-  <img src="images/melo_geometry.png" width="460" alt="mELO signed-area geometry">
-</p>
+
+
+![mELO signed-area geometry](images/melo_geometry.png){ width="460" }
+
+
 
 The paper's Schur decomposition explains the geometry: a transitive matrix's
 Schur rows lie on a line, while a cyclic matrix's rows lie on a circle.  mELO's
 blocks are exactly these 2-D signed-area spaces.
 
-<p align="center">
-  <img src="images/schur_geometry.png" width="760" alt="Schur geometry: transitive vs cyclic">
-</p>
+
+
+![Schur geometry: transitive vs cyclic](images/schur_geometry.png){ width="760" }
+
+
 
 ### Rock-paper-scissors-fire-water
 
@@ -301,17 +311,23 @@ array([[    0. ,  1229. ,  1188.4,  1288.8, -1229.5],
        [ 1229.5, -1063.8, -1105.4, -1691.6,     0. ]])
 ```
 
-<p align="center">
-  <img src="images/rpsfw_k2_c_vectors.png" width="760" alt="C vectors for RPSFW k=2">
-</p>
 
-<p align="center">
-  <img src="images/rpsfw_k2_adv_heatmap.png" width="520" alt="RPSFW advantage heatmap">
-</p>
 
-<p align="center">
-  <img src="images/rpsfw_k2_prediction_matrix.png" width="460" alt="RPSFW k=2 prediction matrix">
-</p>
+![C vectors for RPSFW k=2](images/rpsfw_k2_c_vectors.png){ width="760" }
+
+
+
+
+
+![RPSFW advantage heatmap](images/rpsfw_k2_adv_heatmap.png){ width="520" }
+
+
+
+
+
+![RPSFW k=2 prediction matrix](images/rpsfw_k2_prediction_matrix.png){ width="460" }
+
+
 
 While plain Elo and mELO with `k=1` fail to capture
 rock-paper-scissors-fire-water, mELO with `k=2` succeeds.

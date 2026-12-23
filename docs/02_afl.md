@@ -140,9 +140,11 @@ The same tuning and held-out protocol with `k=2` is included in
 `examples/run_afl.py`.  Validation improves only marginally, while test
 performance is worse than `k=1`:
 
-<p align="center">
-  <img src="images/afl_model_comparison.png" width="760" alt="AFL model comparison">
-</p>
+
+
+![AFL model comparison](images/afl_model_comparison.png){ width="760" }
+
+
 
 The C learning rate is pushed almost to zero by validation optimisation:
 
@@ -159,9 +161,11 @@ The tuned `k=2` advantage matrix is still larger than `k=1` (RMS 45.1 vs
 26.9 rating points), but it is learned from a small `eta_2` and does not
 generalise better:
 
-<p align="center">
-  <img src="images/afl_k2_adv_heatmap.png" width="620" alt="AFL k=2 advantage matrix heatmap">
-</p>
+
+
+![AFL k=2 advantage matrix heatmap](images/afl_k2_adv_heatmap.png){ width="620" }
+
+
 
 Data-driven C initialisation also does not rescue `k=2` here: the empirical
 advantage matrix from the training period has rank 16 (requiring `k=8` to
@@ -179,24 +183,32 @@ such as rock-paper-scissors-fire-water.
 The vertical dashed lines mark the ends of warm-up (1,922) and validation
 (2,705) matches.
 
-<p align="center">
-  <img src="images/afl_elo_ratings.png" width="700" alt="Elo ratings on AFL data">
-</p>
 
-<p align="center">
-  <img src="images/afl_melo_ratings.png" width="700" alt="mELO ratings on AFL data">
-</p>
+
+![Elo ratings on AFL data](images/afl_elo_ratings.png){ width="700" }
+
+
+
+
+
+![mELO ratings on AFL data](images/afl_melo_ratings.png){ width="700" }
+
+
 
 The rating paths are similar; mELO's advantage matrix and C vectors are much
 less stable than in rock-paper-scissors-fire-water:
 
-<p align="center">
-  <img src="images/afl_adv_heatmap.png" width="620" alt="AFL advantage matrix heatmap">
-</p>
 
-<p align="center">
-  <img src="images/afl_c_vectors.png" width="820" alt="AFL C vector evolution">
-</p>
+
+![AFL advantage matrix heatmap](images/afl_adv_heatmap.png){ width="620" }
+
+
+
+
+
+![AFL C vector evolution](images/afl_c_vectors.png){ width="820" }
+
+
 
 ## Sensitivity to the C learning rate
 
@@ -225,9 +237,11 @@ tune.sensitivity("eta_2")
 | 0.50 | 0.6508 |
 | 0.80 | 0.7105 |
 
-<p align="center">
-  <img src="images/afl_tuning_sensitivity.png" width="480" alt="mELO eta_2 sensitivity">
-</p>
+
+
+![mELO eta_2 sensitivity](images/afl_tuning_sensitivity.png){ width="480" }
+
+
 
 If `eta_2` is too low the model cannot learn the current regime before it
 changes; if it is too high it overfits recent noise.  Even at its optimum the
@@ -235,10 +249,13 @@ C adjustment gives only a modest gain over a strong Elo baseline.
 
 ## Calibration
 
-<p align="center">
-  <img src="images/afl_elo_calibration.png" width="380" alt="Elo calibration on AFL test">
-  <img src="images/afl_melo_calibration.png" width="380" alt="mELO calibration on AFL test">
-</p>
+
+
+![Elo calibration on AFL test](images/afl_elo_calibration.png){ width="380" }
+
+![mELO calibration on AFL test](images/afl_melo_calibration.png){ width="380" }
+
+
 
 ## Conclusion
 

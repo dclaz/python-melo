@@ -87,10 +87,13 @@ mELO's performance is very sensitive to the two learning rates `eta_1`
 (ratings) and `eta_2` (C matrix), and the error surface is not smooth when C is
 randomly initialised.
 
-<p align="center">
-  <img src="images/noise_surface_k005.png" width="480" alt="Brier surface kappa=0.05">
-  <img src="images/noise_surface_k020.png" width="480" alt="Brier surface kappa=0.20">
-</p>
+
+
+![Brier surface kappa=0.05](images/noise_surface_k005.png){ width="480" }
+
+![Brier surface kappa=0.20](images/noise_surface_k020.png){ width="480" }
+
+
 
 At low noise (`kappa = 0.05`, left), the best Brier score on our 12x12 grid is
 about **0.0009**.  The surface is ridged and sensitive to the random
@@ -120,9 +123,11 @@ starting point.  `brier_surface(..., seed=...)` does this by default.
 
 Using `eta_1=16`, `eta_2=0.25`, `k=2` and averaging three replications:
 
-<p align="center">
-  <img src="images/noise_brier_curve.png" width="560" alt="Brier score vs kappa">
-</p>
+
+
+![Brier score vs kappa](images/noise_brier_curve.png){ width="560" }
+
+
 
 | `kappa` \ `n` | 250 | 500 | 1000 | 2000 |
 | ---: | ---: | ---: | ---: | ---: |

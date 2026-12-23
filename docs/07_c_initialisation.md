@@ -123,9 +123,11 @@ defaults:
 It evaluates the Brier score of the 25-pair prediction matrix against the true
 probabilities `p*`.
 
-<p align="center">
-  <img src="images/c_init_convergence.png" width="760" alt="C initialisation convergence">
-</p>
+
+
+![C initialisation convergence](images/c_init_convergence.png){ width="760" }
+
+
 
 | training matches | clean random | clean Schur | noisy (κ=0.1) random | noisy Schur |
 | ---: | ---: | ---: | ---: | ---: |
