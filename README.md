@@ -40,8 +40,9 @@ flowchart LR
     PAPER --> ROCK
     ROCK --> SCISSORS
     SCISSORS --> PAPER
-```  mELO adds a `2k`-dimensional vector `c_i` per
-player and predicts
+```
+
+mELO adds a `2k`-dimensional vector `c_i` per player and predicts
 
 $$
 \hat p_{ij} = \sigma\!\left(\alpha\left(r_i + \gamma_i - r_j + \mathbf c_i \Omega_{2k} \mathbf c_j^\top\right)\right),
