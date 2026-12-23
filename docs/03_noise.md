@@ -89,9 +89,9 @@ randomly initialised.
 
 
 
-![Brier surface kappa=0.05](images/noise_surface_k005.png){ width="480" }
+![Brier surface kappa=0.05](images/noise_surface_k005.png)
 
-![Brier surface kappa=0.20](images/noise_surface_k020.png){ width="480" }
+![Brier surface kappa=0.20](images/noise_surface_k020.png)
 
 
 
@@ -125,7 +125,7 @@ Using `eta_1=16`, `eta_2=0.25`, `k=2` and averaging three replications:
 
 
 
-![Brier score vs kappa](images/noise_brier_curve.png){ width="560" }
+![Brier score vs kappa](images/noise_brier_curve.png)
 
 
 

@@ -36,7 +36,6 @@ nav:
   - C initialisation: 07_c_initialisation.md
 markdown_extensions:
   - admonition
-  - attr_list
   - md_in_html
   - tables
   - toc:

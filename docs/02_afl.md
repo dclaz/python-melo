@@ -142,7 +142,7 @@ performance is worse than `k=1`:
 
 
 
-![AFL model comparison](images/afl_model_comparison.png){ width="760" }
+![AFL model comparison](images/afl_model_comparison.png)
 
 
 
@@ -163,7 +163,7 @@ generalise better:
 
 
 
-![AFL k=2 advantage matrix heatmap](images/afl_k2_adv_heatmap.png){ width="620" }
+![AFL k=2 advantage matrix heatmap](images/afl_k2_adv_heatmap.png)
 
 
 
@@ -185,13 +185,13 @@ The vertical dashed lines mark the ends of warm-up (1,922) and validation
 
 
 
-![Elo ratings on AFL data](images/afl_elo_ratings.png){ width="700" }
+![Elo ratings on AFL data](images/afl_elo_ratings.png)
 
 
 
 
 
-![mELO ratings on AFL data](images/afl_melo_ratings.png){ width="700" }
+![mELO ratings on AFL data](images/afl_melo_ratings.png)
 
 
 
@@ -200,13 +200,13 @@ less stable than in rock-paper-scissors-fire-water:
 
 
 
-![AFL advantage matrix heatmap](images/afl_adv_heatmap.png){ width="620" }
+![AFL advantage matrix heatmap](images/afl_adv_heatmap.png)
 
 
 
 
 
-![AFL C vector evolution](images/afl_c_vectors.png){ width="820" }
+![AFL C vector evolution](images/afl_c_vectors.png)
 
 
 
@@ -239,7 +239,7 @@ tune.sensitivity("eta_2")
 
 
 
-![mELO eta_2 sensitivity](images/afl_tuning_sensitivity.png){ width="480" }
+![mELO eta_2 sensitivity](images/afl_tuning_sensitivity.png)
 
 
 
@@ -251,9 +251,9 @@ C adjustment gives only a modest gain over a strong Elo baseline.
 
 
 
-![Elo calibration on AFL test](images/afl_elo_calibration.png){ width="380" }
+![Elo calibration on AFL test](images/afl_elo_calibration.png)
 
-![mELO calibration on AFL test](images/afl_melo_calibration.png){ width="380" }
+![mELO calibration on AFL test](images/afl_melo_calibration.png)
 
 
 

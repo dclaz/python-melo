@@ -107,7 +107,7 @@ one opponent and loses to the other.
 
 
 
-![Elo ratings for rock-paper-scissors](images/rps_elo_ratings.png){ width="620" }
+![Elo ratings for rock-paper-scissors](images/rps_elo_ratings.png)
 
 
 
@@ -182,7 +182,7 @@ melo.prediction_matrix(["PAPER", "ROCK", "SCISSORS"], decimals=3)
 
 
 
-![mELO pairwise prediction matrix](images/rps_prediction_matrix.png){ width="420" }
+![mELO pairwise prediction matrix](images/rps_prediction_matrix.png)
 
 
 
@@ -205,7 +205,7 @@ melo.advantage_matrix.round(1)
 
 
 
-![Evolution of C vectors for RPS](images/rps_melo_c_vectors.png){ width="680" }
+![Evolution of C vectors for RPS](images/rps_melo_c_vectors.png)
 
 
 
@@ -214,7 +214,7 @@ area in the 2-D `C` plane:
 
 
 
-![mELO signed-area geometry](images/melo_geometry.png){ width="460" }
+![mELO signed-area geometry](images/melo_geometry.png)
 
 
 
@@ -224,7 +224,7 @@ blocks are exactly these 2-D signed-area spaces.
 
 
 
-![Schur geometry: transitive vs cyclic](images/schur_geometry.png){ width="760" }
+![Schur geometry: transitive vs cyclic](images/schur_geometry.png)
 
 
 
@@ -313,19 +313,19 @@ array([[    0. ,  1229. ,  1188.4,  1288.8, -1229.5],
 
 
 
-![C vectors for RPSFW k=2](images/rpsfw_k2_c_vectors.png){ width="760" }
+![C vectors for RPSFW k=2](images/rpsfw_k2_c_vectors.png)
 
 
 
 
 
-![RPSFW advantage heatmap](images/rpsfw_k2_adv_heatmap.png){ width="520" }
+![RPSFW advantage heatmap](images/rpsfw_k2_adv_heatmap.png)
 
 
 
 
 
-![RPSFW k=2 prediction matrix](images/rpsfw_k2_prediction_matrix.png){ width="460" }
+![RPSFW k=2 prediction matrix](images/rpsfw_k2_prediction_matrix.png)
 
 
 

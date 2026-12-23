@@ -125,7 +125,7 @@ probabilities `p*`.
 
 
 
-![C initialisation convergence](images/c_init_convergence.png){ width="760" }
+![C initialisation convergence](images/c_init_convergence.png)
 
 
 
